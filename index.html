@@ -542,32 +542,22 @@
      *   Landscape with bleed: 89.60 mm x 57.98 mm -> 1058 px x 685 px at 300 DPI
      */
 
-    // Built-in JECAS Vector Logo (Stacked Vertical Lockup for Portrait Front Header)
-    // Features double-nested hexagonal C-emblem (#001B6B Navy, #E1251B Red, #F58220 Amber, #008C45 Green)
-    // + Bold geometric JECAS wordmark + 印建工程有限公司 subtitle
-    const DEFAULT_LOGO_STACKED_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" fill="none">
-        <!-- Double-Nested Hexagonal C-Shape Emblem -->
+    // Built-in JECAS Vector Logo as inline SVG markup for robust HTML2Canvas rendering
+    const JECAS_LOGO_STACKED_MARKUP = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" fill="none" style="width:100%; height:100%;">
         <g transform="translate(70, 2)">
-          <!-- Outer Navy Blue (#001B6B) Left/Top/Bottom Facets -->
           <path d="M84 10H42L12 52L42 94H84L74 80H49L29 52L49 24H74L84 10Z" fill="#001B6B"/>
-          <!-- Inner Vivid Red (#E1251B) Left/Top Facets -->
           <path d="M98 26H56L38 52L56 78L64 65L55 52L64 39H90L98 26Z" fill="#E1251B"/>
-          <!-- Warm Amber-Orange (#F58220) Bottom-Left/Center Angled Bar -->
           <path d="M56 78H83L74 65H64L56 78Z" fill="#F58220"/>
-          <!-- Emerald Green (#008C45) Bottom-Right Angled Terminal -->
           <path d="M74 65L83 78H98L90 65H74Z" fill="#008C45"/>
         </g>
-        <!-- Bold Black Geometric Wordmark -->
         <text x="130" y="124" text-anchor="middle" fill="#0A0F1C" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="27" letter-spacing="7.5">JECAS</text>
-        <!-- Chinese Corporate Subtitle -->
         <text x="130" y="147" text-anchor="middle" fill="#1E293B" font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="600" font-size="14" letter-spacing="2.5">印建工程有限公司</text>
       </svg>
-    `)}`;
+    `;
 
-    // Built-in JECAS Vector Logo (Horizontal Lockup for Landscape Header & Card Back)
-    const DEFAULT_LOGO_HORIZONTAL_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" fill="none">
+    const JECAS_LOGO_HORIZONTAL_MARKUP = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" fill="none" style="width:100%; height:100%;">
         <g transform="translate(6, 0)">
           <path d="M80 8H40L12 48L40 88H80L71 75H47L28 48L47 21H71L80 8Z" fill="#001B6B"/>
           <path d="M93 23H53L36 48L53 73L61 61L52 48L61 35H85L93 23Z" fill="#E1251B"/>
@@ -577,7 +567,7 @@
         <text x="116" y="51" fill="#0A0F1C" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="6">JECAS</text>
         <text x="117" y="76" fill="#334155" font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="600" font-size="15.5" letter-spacing="2">印建工程有限公司</text>
       </svg>
-    `)}`;
+    `;
 
     const DEFAULT_SIGNATURE_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" fill="none">
@@ -605,7 +595,7 @@
       showIsoStrip: true,
       showSlotGuide: true,
       showQrCode: true,
-      logoSrc: DEFAULT_LOGO_STACKED_SVG,
+      logoSrc: JECAS_LOGO_STACKED_MARKUP,
       isCustomLogo: false,
       signatureSrc: DEFAULT_SIGNATURE_SVG,
       signatoryTitle: 'Authorized Signatory',
@@ -631,121 +621,13 @@
     let state = { ...defaultState };
 
     // Helper: Escape HTML to prevent XSS from text inputs
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    // Helper: Show non-blocking notification toast
-    let toastTimer = null;
-    function showToast(message, isError = false) {
-      const banner = document.getElementById('toast-banner');
-      const dot = document.getElementById('toast-dot');
-      const msg = document.getElementById('toast-message');
-      msg.textContent = message;
-      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
-      banner.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        banner.classList.add('hidden');
-      }, 4200);
-    }
-
-    // Helper: Calculate exact CR80 dimensions in mm and 300 DPI px
-    function getDimensions() {
-      const isPortrait = state.orientation === 'portrait';
-      const baseMmW = isPortrait ? 53.98 : 85.60;
-      const baseMmH = isPortrait ? 85.60 : 53.98;
-      const bleedMm = state.includeBleed ? 2.0 : 0;
-
-      const totalMmW = +(baseMmW + bleedMm * 2).toFixed(2);
-      const totalMmH = +(baseMmH + bleedMm * 2).toFixed(2);
-
-      // 300 DPI conversion: px = Math.round((mm / 25.4) * 300)
-      const pxW = Math.round((totalMmW / 25.4) * 300);
-      const pxH = Math.round((totalMmH / 25.4) * 300);
-      const bleedPx = Math.round((bleedMm / 25.4) * 300);
-
-      return { isPortrait, totalMmW, totalMmH, pxW, pxH, bleedPx };
-    }
-
-    /**
-     * Generates the HTML markup for either Front or Back of the ID Card
-     * Designed at native 300 DPI resolution (638x1011 or 1011x638 + bleed)
-     * so CSS transform scaling produces pixel-identical results in preview and PDF!
-     */
-    function buildCardMarkup(side, isForPrint = false) {
-      const { isPortrait, pxW, pxH, bleedPx } = getDimensions();
-      const primary = escapeHtml(state.primaryColor);
-      const accent = escapeHtml(state.accentColor);
-      const name = escapeHtml(state.fullName || 'EMPLOYEE NAME');
-      const empId = escapeHtml(state.employeeId || 'JECAS-0000');
-      const role = escapeHtml(state.designation || 'Designation');
-      const dept = escapeHtml(state.department || 'Department');
-      const blood = escapeHtml(state.bloodGroup || 'O+');
-      const doj = escapeHtml(state.doj || '-');
-      const valid = escapeHtml(state.validThru || '-');
-      const email = escapeHtml(state.email || '-');
-      const phone = escapeHtml(state.phone || '-');
-      const emergency = escapeHtml(state.emergencyContact || '-');
-      const address = escapeHtml(state.address || '-');
-      const hqAddress = escapeHtml(state.hqAddress || '-');
-      const sigTitle = escapeHtml(state.signatoryTitle || 'Authorized Signatory');
-
-      const zoomScale = (state.photoZoom / 100).toFixed(2);
-      const translateX = state.photoX;
-      const translateY = state.photoY;
-      const isSquarePhoto = state.photoFrame === 'square';
-
-      // Multi-color 4-facet signature ribbon inspired by the JECAS logo (#001B6B, #E1251B, #F58220, #008C45)
-      const fourColorRibbon = `
-        <div style="display: flex; width: 100%; height: 10px;">
-          <div style="flex: 2; background: ${primary};"></div>
-          <div style="flex: 1.2; background: ${accent};"></div>
-          <div style="flex: 1; background: #F58220;"></div>
-          <div style="flex: 1; background: #008C45;"></div>
-        </div>
-      `;
-
-      // Lanyard slot guide (only shown on live preview if toggled, never on print PDF)
-      const slotHtml = (!isForPrint && state.showSlotGuide)
-        ? `<div style="
-            position: absolute;
-            top: ${bleedPx + 18}px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 110px;
-            height: 18px;
-            border-radius: 999px;
-            background: rgba(203, 213, 225, 0.75);
-            border: 2px dashed rgba(71, 85, 105, 0.65);
-            z-index: 40;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
-          "></div>`
-        : '';
-
-      // Optional trim safe-zone guide when bleed is active on live preview
-      const bleedGuideHtml = (!isForPrint && state.includeBleed)
-        ? `<div style="
-            position: absolute;
-            inset: ${bleedPx}px;
-            border: 1.5px dashed rgba(225, 37, 27, 0.55);
-            pointer-events: none;
-            z-index: 45;
-          "></div>`
-        : '';
-
       if (side === 'front') {
         if (isPortrait) {
           // ============================================================
           // PORTRAIT FRONT (638 x 1011 px @ 300 DPI)
           // Crisp white upper header showcasing the full-color JECAS vector lockup
           // ============================================================
-          const portraitLogo = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_STACKED_SVG;
+          const portraitLogoMarkup = state.isCustomLogo ? `<img src="${state.logoSrc}" alt="JECAS Logo" style="height: 138px; max-width: 420px; object-fit: contain;" />` : JECAS_LOGO_STACKED_MARKUP;
           const photoW = isSquarePhoto ? 242 : 226;
           const photoH = isSquarePhoto ? 242 : 272;
 
@@ -776,12 +658,9 @@
                 align-items: center;
                 justify-content: center;
                 position: relative;
+                height: 145px;
               ">
-                <img src="${portraitLogo}" alt="JECAS Logo" style="
-                  height: 138px;
-                  max-width: 420px;
-                  object-fit: contain;
-                " />
+                ${portraitLogoMarkup}
               </div>
 
               <!-- Signature 4-Facet JECAS Color Ribbon -->
@@ -928,7 +807,7 @@
           // ============================================================
           // LANDSCAPE FRONT (1011 x 638 px @ 300 DPI)
           // ============================================================
-          const horizLogo = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_HORIZONTAL_SVG;
+          const horizLogoMarkup = state.isCustomLogo ? `<img src="${state.logoSrc}" alt="JECAS Logo" style="height: 78px; max-width: 340px; object-fit: contain;" />` : JECAS_LOGO_HORIZONTAL_MARKUP;
           const photoW = isSquarePhoto ? 255 : 238;
           const photoH = isSquarePhoto ? 255 : 292;
 
@@ -958,11 +837,9 @@
                 align-items: center;
                 justify-content: space-between;
               ">
-                <img src="${horizLogo}" alt="JECAS Logo" style="
-                  height: 78px;
-                  max-width: 340px;
-                  object-fit: contain;
-                " />
+                <div style="height: 78px; width: 340px; display: flex; align-items: center;">
+                  ${horizLogoMarkup}
+                </div>
                 <div style="text-align: right;">
                   <div style="
                     font-size: 15px;
@@ -1102,7 +979,7 @@
         // ============================================================
         // BACK SIDE (Supports Both Portrait & Landscape Cleanly)
         // ============================================================
-        const backLogoSrc = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_HORIZONTAL_SVG;
+        const backLogoMarkup = state.isCustomLogo ? `<img src="${state.logoSrc}" alt="JECAS Logo" style="height: 58px; max-width: 250px; object-fit: contain;" />` : JECAS_LOGO_HORIZONTAL_MARKUP;
 
         const isoAndTaglineHtml = state.showIsoStrip ? `
           <div style="
@@ -1151,7 +1028,9 @@
               ">
                 <!-- Header Logo -->
                 <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px;">
-                  <img src="${backLogoSrc}" alt="JECAS Logo" style="height: 64px; max-width: 275px; object-fit: contain;" />
+                  <div style="height: 58px; width: 250px; display: flex; align-items: center;">
+                    ${backLogoMarkup}
+                  </div>
                   <span style="
                     padding: 6px 14px;
                     border-radius: 10px;
@@ -1679,7 +1558,7 @@
       const btnResetLogo = document.getElementById('btn-reset-logo');
       if (btnResetLogo) {
         btnResetLogo.addEventListener('click', () => {
-          state.logoSrc = DEFAULT_LOGO_STACKED_SVG;
+          state.logoSrc = JECAS_LOGO_STACKED_MARKUP;
           state.isCustomLogo = false;
           const uLogo = document.getElementById('upload-logo');
           if (uLogo) uLogo.value = '';
