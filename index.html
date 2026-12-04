@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JECAS Employee ID Card Creation Portal | 300 DPI CR80</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans for crisp corporate typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Client-side libraries for 300 DPI PDF generation and QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbar for crisp desktop usability */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Subtle guilloche / security mesh overlay for ID card authenticity */
+    .security-pattern {
+      background-image:
+        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 50%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(15, 44, 89, 0.025) 0px,
+          rgba(15, 44, 89, 0.025) 1px,
+          transparent 1px,
+          transparent 7px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(15, 44, 89, 0.025) 0px,
+          rgba(15, 44, 89, 0.025) 1px,
+          transparent 1px,
+          transparent 7px
+        );
+    }
+
+    /* PVC Card realistic elevation and CR80 corner radius scaling */
+    .pvc-card-shadow {
+      box-shadow:
+        0 20px 35px -10px rgba(15, 23, 42, 0.18),
+        0 6px 14px -4px rgba(15, 23, 42, 0.08),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+    }
+
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f2c59;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Offscreen container for exact 300 DPI rendering without viewport distortion */
+    #print-staging-area {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-900 selection:text-white">
+
+  <!-- Top Corporate Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div id="header-brand-badge" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm shrink-0 p-1">
+          <!-- Built-in JECAS Nested Hexagonal C-Emblem -->
+          <svg class="w-8 h-8" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M84 18H44L16 60L44 102H84L75 88H51L32 60L51 32H75L84 18Z" fill="#001B6B"/>
+            <path d="M98 34H58L41 60L58 86L66 73L57 60L66 47H90L98 34Z" fill="#E1251B"/>
+            <path d="M58 86H84L75 73H66L58 86Z" fill="#F58220"/>
+            <path d="M75 73L84 86H98L90 73H75Z" fill="#008C45"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 tracking-tight">JECAS Employee ID Card Portal</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#001B6B] border border-blue-200">
+              ISO 9001 &bull; 14001 &bull; 45001
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">JECAS Infrastructure &amp; Licensing Consultancy Pvt. Ltd. &bull; CR80 300 DPI PDF</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="btn-share-guide" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#001B6B] bg-blue-50 hover:bg-blue-100 border border-blue-200 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span class="hidden md:inline">Hosting Guide</span>
+        </button>
+
+        <button type="button" id="btn-reset" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden md:inline">Reset Sample</span>
+        </button>
+
+        <button type="button" id="btn-download-pdf" class="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#001B6B] hover:bg-[#002899] active:scale-[0.99] shadow-md shadow-blue-950/15 transition flex items-center gap-2 cursor-pointer">
+          <svg id="pdf-icon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <svg id="pdf-spinner" class="w-4 h-4 animate-spin hidden shrink-0" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="pdf-btn-text">Download 300 DPI PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Share Guide Modal Dialog -->
+  <div id="share-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-display font-bold text-base text-slate-900">How to Share This App With Friends</h3>
+        <button type="button" id="btn-close-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm transition">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <p>
+          You are completely right! A `file:///` link only works on your local computer. To let friends click a web link and open it in their browser, the repository or file must be **Public**:
+        </p>
+        <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2">
+          <div class="font-bold text-[#001B6B]">Option 1: Publish on GitHub Pages (Recommended)</div>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-700">
+            <li>Create a new repository on GitHub and set it to **Public**.</li>
+            <li>Upload this HTML file and name it <code class="bg-white px-1.5 py-0.5 rounded font-mono text-xs border border-blue-200">index.html</code>.</li>
+            <li>Go to repository <strong>Settings &gt; Pages</strong>, set branch to <code class="bg-white px-1.5 py-0.5 rounded font-mono text-xs border border-blue-200">main</code>, and save.</li>
+            <li>Send your public URL (<code class="font-mono text-xs">https://yourusername.github.io/...</code>) to anyone!</li>
+          </ol>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="font-bold text-slate-800">Option 2: Send File Directly via WhatsApp or Email</div>
+          <p class="text-slate-600 text-xs">
+            Save this single file as <code class="bg-white px-1 py-0.5 rounded font-mono border">jecas_id_portal.html</code> and send the file attachment. When your friend double-clicks it, it opens instantly in any browser.
+          </p>
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end">
+        <button type="button" id="btn-got-it" class="px-5 py-2.5 rounded-xl bg-[#001B6B] text-white font-semibold text-xs sm:text-sm hover:bg-[#002899] transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Banner (No alert() used) -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm transition-all">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-message">300 DPI PDF generated successfully.</span>
+  </div>
+
+  <!-- Main Workspace: Two-Column Layout -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT PANEL: Configuration & Employee Details Form -->
+      <section class="lg:col-span-5 xl:col-span-4 space-y-5">
+
+        <!-- 1. Card Layout & Print Settings -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-900/10 text-[#0f2c59] flex items-center justify-center text-xs font-bold">1</span>
+              <h2 class="font-display font-bold text-sm text-slate-900">Card Layout &amp; Print Settings</h2>
+            </div>
+            <span class="text-[11px] font-medium text-slate-500">CR80 PVC</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Orientation Toggle -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-2">Card Orientation</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="orient-portrait" class="orient-btn active flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-[#001B6B] bg-blue-50/70 text-[#001B6B] text-xs font-semibold transition">
+                  <span class="w-3.5 h-5 rounded-[3px] border-2 border-current inline-block"></span>
+                  <span>Vertical (Portrait)</span>
+                </button>
+                <button type="button" id="orient-landscape" class="orient-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">
+                  <span class="w-5 h-3.5 rounded-[3px] border-2 border-current inline-block"></span>
+                  <span>Horizontal (Landscape)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Brand Color Pickers -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="input-primary-color" class="block text-xs font-semibold text-slate-700 mb-1.5">Primary Navy</label>
+                <div class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 bg-slate-50">
+                  <input type="color" id="input-primary-color" value="#001B6B" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0" />
+                  <span id="primary-hex-label" class="text-xs font-mono font-medium text-slate-700 uppercase">#001B6B</span>
+                </div>
+              </div>
+              <div>
+                <label for="input-accent-color" class="block text-xs font-semibold text-slate-700 mb-1.5">Secondary Red</label>
+                <div class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 bg-slate-50">
+                  <input type="color" id="input-accent-color" value="#E1251B" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0" />
+                  <span id="accent-hex-label" class="text-xs font-mono font-medium text-slate-700 uppercase">#E1251B</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Print & Corporate Back Options Toggles -->
+            <div class="pt-1 space-y-2.5 border-t border-slate-100">
+              <label class="flex items-center justify-between cursor-pointer">
+                <div>
+                  <span class="text-xs font-semibold text-slate-700 block">Include +2mm Printer Bleed</span>
+                  <span class="text-[11px] text-slate-500">Expands to 685&times;1058 px / 1058&times;685 px for full-bleed PVC</span>
+                </div>
+                <input type="checkbox" id="toggle-bleed" class="w-4 h-4 rounded accent-[#001B6B] cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between cursor-pointer">
+                <div>
+                  <span class="text-xs font-semibold text-slate-700 block">Show JECAS Tagline &amp; ISO Strip (Back)</span>
+                  <span class="text-[11px] text-slate-500">Secure IT | Smart Solutions &bull; TÜV NORD ISO 9001/14001/45001</span>
+                </div>
+                <input type="checkbox" id="toggle-iso" checked class="w-4 h-4 rounded accent-[#001B6B] cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between cursor-pointer">
+                <div>
+                  <span class="text-xs font-semibold text-slate-700 block">Show Lanyard Punch Guide</span>
+                  <span class="text-[11px] text-slate-500">Preview slot punch position (hidden in print PDF)</span>
+                </div>
+                <input type="checkbox" id="toggle-slot" checked class="w-4 h-4 rounded accent-[#001B6B] cursor-pointer" />
+              </label>
+
+              <!-- Dedicated Offline Verification QR Code Section -->
+              <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-2">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-bold text-[#001B6B] block">Show Offline Verification QR Code on Back</span>
+                    <span class="text-[11px] text-slate-600">Encodes plain-text staff verification details (no server required)</span>
+                  </div>
+                  <input type="checkbox" id="toggle-qr" checked class="w-4 h-4 rounded accent-[#001B6B] cursor-pointer shrink-0 ml-2" />
+                </label>
+                <div id="qr-preview-info" class="text-[11px] text-slate-600 bg-white/90 px-2.5 py-1.5 rounded-lg border border-blue-100 font-mono leading-relaxed">
+                  Encodes: JECAS EMPLOYEE VERIFICATION &bull; Name, ID, Designation, Dept, Blood Group &amp; Active Status
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Employee Photo & Details (Front & Back) -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-900/10 text-[#0f2c59] flex items-center justify-center text-xs font-bold">3</span>
+              <h2 class="font-display font-bold text-sm text-slate-900">Employee Information</h2>
+            </div>
+            <span class="text-[11px] font-medium text-slate-500">Front &amp; Back</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Employee Photo Upload + Framing Controls -->
+            <div id="photo-dropzone" class="p-3.5 rounded-xl bg-slate-50 border-2 border-dashed border-slate-200 hover:border-[#001B6B]/50 transition space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-slate-800 block">Employee Headshot Photo</span>
+                  <span class="text-[11px] text-slate-500">Drag &amp; drop or browse image</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
+                    <button type="button" id="frame-passport" class="px-2 py-1 rounded-md bg-[#001B6B] text-white transition">Passport</button>
+                    <button type="button" id="frame-square" class="px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Square</button>
+                  </div>
+                  <label class="px-3 py-1.5 rounded-lg bg-[#001B6B] hover:bg-[#002899] text-white text-xs font-semibold cursor-pointer transition shadow-sm">
+                    Browse
+                    <input type="file" id="upload-photo" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Interactive Framing Sliders: Zoom, Horizontal Pan (X), Vertical Pan (Y) -->
+              <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                    <span>Zoom</span>
+                    <span id="photo-zoom-val">100%</span>
+                  </div>
+                  <input type="range" id="photo-zoom" min="100" max="220" value="100" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                    <span>Pan X</span>
+                    <span id="photo-x-val">0%</span>
+                  </div>
+                  <input type="range" id="photo-x" min="-40" max="40" value="0" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                    <span>Pan Y</span>
+                    <span id="photo-y-val">0%</span>
+                  </div>
+                  <input type="range" id="photo-y" min="-40" max="40" value="0" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Custom Asset Uploads (Logo & Signature) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-semibold text-slate-800 block">JECAS Logo (SVG/PNG)</span>
+                    <span class="text-[10px] text-slate-500">Optional custom override</span>
+                  </div>
+                  <button type="button" id="btn-reset-logo" class="text-[11px] text-blue-600 hover:underline font-medium">Reset</button>
+                </div>
+                <label class="block w-full py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 text-center cursor-pointer transition shadow-2xs">
+                  Upload Logo File
+                  <input type="file" id="upload-logo" accept=".svg,.png,.jpg,.jpeg" class="hidden" />
+                </label>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-semibold text-slate-800 block">Authorized Signature</span>
+                    <span class="text-[10px] text-slate-500">Transparent PNG</span>
+                  </div>
+                  <button type="button" id="btn-reset-sig" class="text-[11px] text-blue-600 hover:underline font-medium">Reset</button>
+                </div>
+                <label class="block w-full py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 text-center cursor-pointer transition shadow-2xs">
+                  Upload Signature File
+                  <input type="file" id="upload-signature" accept="image/png,image/svg+xml,image/jpeg" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Primary Front Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label for="input-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name (Front)</label>
+                <input type="text" id="input-name" value="Srinivasan R" placeholder="e.g., Srinivasan R" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div>
+                <label for="input-emp-id" class="block text-xs font-semibold text-slate-700 mb-1">Employee ID</label>
+                <input type="text" id="input-emp-id" value="JECAS-1042" placeholder="JECAS-1042" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div>
+                <label for="input-blood" class="block text-xs font-semibold text-slate-700 mb-1">Blood Group</label>
+                <select id="input-blood" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]">
+                  <option value="O+" selected>O+ (O Positive)</option>
+                  <option value="O-">O- (O Negative)</option>
+                  <option value="A+">A+ (A Positive)</option>
+                  <option value="A-">A- (A Negative)</option>
+                  <option value="B+">B+ (B Positive)</option>
+                  <option value="B-">B- (B Negative)</option>
+                  <option value="AB+">AB+ (AB Positive)</option>
+                  <option value="AB-">AB- (AB Negative)</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="input-role" class="block text-xs font-semibold text-slate-700 mb-1">Designation / Role</label>
+                <input type="text" id="input-role" value="IT Infrastructure Engineer" placeholder="e.g., IT Infrastructure Engineer" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="input-dept" class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                <input type="text" id="input-dept" value="IT Department" placeholder="e.g., IT Department" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div>
+                <label for="input-doj" class="block text-xs font-semibold text-slate-700 mb-1">Date of Joining</label>
+                <input type="text" id="input-doj" value="15 Mar 2024" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div>
+                <label for="input-valid" class="block text-xs font-semibold text-slate-700 mb-1">Valid Until</label>
+                <input type="text" id="input-valid" value="Dec 2028" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+            </div>
+
+            <!-- Back Side Employee & Official JECAS Contact Details -->
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="input-email" class="block text-xs font-semibold text-slate-700 mb-1">Official Email</label>
+                  <input type="email" id="input-email" value="srinivasan@jecas-infra.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+                </div>
+
+                <div>
+                  <label for="input-phone" class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                  <input type="text" id="input-phone" value="8778854120" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+                </div>
+              </div>
+
+              <div>
+                <label for="input-emergency" class="block text-xs font-semibold text-slate-700 mb-1">Emergency Contact Number (Back)</label>
+                <input type="text" id="input-emergency" value="+91 98401 77210" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]" />
+              </div>
+
+              <div>
+                <label for="input-address" class="block text-xs font-semibold text-slate-700 mb-1">Employee Residential Address (Back)</label>
+                <textarea id="input-address" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]">No. 18, Gandhi Salai, Alandur, Chennai, Tamil Nadu - 600016</textarea>
+              </div>
+
+              <div>
+                <label for="input-hq-address" class="block text-xs font-semibold text-slate-700 mb-1">JECAS HQ Return Address (Back)</label>
+                <textarea id="input-hq-address" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-[#001B6B]">JECAS Infrastructure &amp; Licensing Consultancy Pvt. Ltd., A14, Tiru Vi Ka, SIDCO Industrial Estate, Guindy, Chennai, Tamil Nadu - 600032. | hr@jecas-infra.com</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Live High-Resolution Preview & Print Spec Bar -->
+      <section class="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-22 space-y-5">
+
+        <!-- Technical Print Specification Strip -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 px-5 py-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Live Card Preview</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="spec-badge-mm" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono font-medium border border-slate-200">
+              CR80: 53.98 &times; 85.60 mm
+            </span>
+            <span id="spec-badge-px" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0f2c59] font-mono font-semibold border border-blue-200">
+              300 DPI: 638 &times; 1011 px
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-medium border border-amber-200">
+              2-Page Front/Back PDF
+            </span>
+          </div>
+        </div>
+
+        <!-- Card Preview Stage -->
+        <div class="bg-slate-200/70 rounded-3xl border border-slate-300/80 p-5 sm:p-8 lg:p-10 min-h-[620px] flex flex-col items-center justify-center relative overflow-hidden">
+          <!-- Subtle engineering grid background on canvas -->
+          <div class="absolute inset-0 opacity-40 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+          <!-- Dynamic Front & Back Cards Wrapper -->
+          <div id="preview-cards-wrapper" class="relative z-10 flex flex-col xl:flex-row items-center justify-center gap-8 sm:gap-10 w-full">
+
+            <!-- FRONT CARD PREVIEW CONTAINER -->
+            <div class="flex flex-col items-center gap-3">
+              <span class="text-xs font-bold uppercase tracking-widest text-slate-500 bg-white/80 backdrop-blur px-3 py-1 rounded-full border border-slate-200/80 shadow-xs">
+                Front Side
+              </span>
+              <div id="preview-front-mount" class="pvc-card-shadow rounded-[18px] overflow-hidden bg-white transition-all duration-300"></div>
+            </div>
+
+            <!-- BACK CARD PREVIEW CONTAINER -->
+            <div class="flex flex-col items-center gap-3">
+              <span class="text-xs font-bold uppercase tracking-widest text-slate-500 bg-white/80 backdrop-blur px-3 py-1 rounded-full border border-slate-200/80 shadow-xs">
+                Back Side
+              </span>
+              <div id="preview-back-mount" class="pvc-card-shadow rounded-[18px] overflow-hidden bg-white transition-all duration-300"></div>
+            </div>
+
+          </div>
+
+          <!-- Bottom Print Quality Note -->
+          <div class="relative z-10 mt-8 max-w-xl text-center">
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong>Print Assurance:</strong> Live preview scales cleanly to fit your screen. Clicking <strong>Download 300 DPI PDF</strong> renders full-resolution <span id="footer-px-note" class="font-mono font-semibold">638 &times; 1011 px</span> unclipped canvases into an exact millimeter CR80 PDF ready for direct PVC card printing.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Hidden Offscreen Staging Area for Exact 300 DPI Rendering -->
+  <div id="print-staging-area" aria-hidden="true"></div>
+
+  <script>
+    /**
+     * JECAS Employee ID Card Creation Portal
+     * Branded for JECAS Infrastructure & Licensing Consultancy Pvt. Ltd.
+     *
+     * CR80 Standard Dimensions:
+     * - Portrait:  53.98 mm x 85.60 mm -> 638 px x 1011 px at 300 DPI (1 inch = 25.4 mm)
+     * - Landscape: 85.60 mm x 53.98 mm -> 1011 px x 638 px at 300 DPI
+     * - Optional +2mm bleed per side (+4mm total):
+     *   Portrait with bleed:  57.98 mm x 89.60 mm -> 685 px x 1058 px at 300 DPI
+     *   Landscape with bleed: 89.60 mm x 57.98 mm -> 1058 px x 685 px at 300 DPI
+     */
+
+    // Built-in JECAS Vector Logo (Stacked Vertical Lockup for Portrait Front Header)
+    // Features double-nested hexagonal C-emblem (#001B6B Navy, #E1251B Red, #F58220 Amber, #008C45 Green)
+    // + Bold geometric JECAS wordmark + 印建工程有限公司 subtitle
+    const DEFAULT_LOGO_STACKED_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" fill="none">
+        <!-- Double-Nested Hexagonal C-Shape Emblem -->
+        <g transform="translate(70, 2)">
+          <!-- Outer Navy Blue (#001B6B) Left/Top/Bottom Facets -->
+          <path d="M84 10H42L12 52L42 94H84L74 80H49L29 52L49 24H74L84 10Z" fill="#001B6B"/>
+          <!-- Inner Vivid Red (#E1251B) Left/Top Facets -->
+          <path d="M98 26H56L38 52L56 78L64 65L55 52L64 39H90L98 26Z" fill="#E1251B"/>
+          <!-- Warm Amber-Orange (#F58220) Bottom-Left/Center Angled Bar -->
+          <path d="M56 78H83L74 65H64L56 78Z" fill="#F58220"/>
+          <!-- Emerald Green (#008C45) Bottom-Right Angled Terminal -->
+          <path d="M74 65L83 78H98L90 65H74Z" fill="#008C45"/>
+        </g>
+        <!-- Bold Black Geometric Wordmark -->
+        <text x="130" y="124" text-anchor="middle" fill="#0A0F1C" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="27" letter-spacing="7.5">JECAS</text>
+        <!-- Chinese Corporate Subtitle -->
+        <text x="130" y="147" text-anchor="middle" fill="#1E293B" font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="600" font-size="14" letter-spacing="2.5">印建工程有限公司</text>
+      </svg>
+    `)}`;
+
+    // Built-in JECAS Vector Logo (Horizontal Lockup for Landscape Header & Card Back)
+    const DEFAULT_LOGO_HORIZONTAL_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" fill="none">
+        <g transform="translate(6, 0)">
+          <path d="M80 8H40L12 48L40 88H80L71 75H47L28 48L47 21H71L80 8Z" fill="#001B6B"/>
+          <path d="M93 23H53L36 48L53 73L61 61L52 48L61 35H85L93 23Z" fill="#E1251B"/>
+          <path d="M53 73H79L71 61H61L53 73Z" fill="#F58220"/>
+          <path d="M71 61L79 73H93L85 61H71Z" fill="#008C45"/>
+        </g>
+        <text x="116" y="51" fill="#0A0F1C" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="6">JECAS</text>
+        <text x="117" y="76" fill="#334155" font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="600" font-size="15.5" letter-spacing="2">印建工程有限公司</text>
+      </svg>
+    `)}`;
+
+    const DEFAULT_SIGNATURE_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" fill="none">
+        <path d="M18 48 C28 18, 42 14, 44 38 C46 56, 58 22, 68 32 C74 38, 72 48, 82 42 C92 36, 98 20, 106 38 C112 50, 124 34, 136 36 C148 38, 164 33, 184 35" stroke="#001B6B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M24 56 C68 51, 128 49, 176 52" stroke="#E1251B" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `)}`;
+
+    const DEFAULT_AVATAR_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" fill="none">
+        <rect width="300" height="360" fill="#eef2f6"/>
+        <circle cx="150" cy="128" r="56" fill="#94a3b8"/>
+        <path d="M52 330 C52 256, 96 216, 150 216 C204 216, 248 256, 248 330" fill="#94a3b8"/>
+        <rect x="0" y="318" width="300" height="42" fill="#cbd5e1"/>
+        <text x="150" y="344" text-anchor="middle" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="16" letter-spacing="1">EMPLOYEE PHOTO</text>
+      </svg>
+    `)}`;
+
+    // Centralized Reactive Application State with JECAS Corporate Defaults
+    const defaultState = {
+      orientation: 'portrait', // 'portrait' | 'landscape'
+      primaryColor: '#001B6B',
+      accentColor: '#E1251B',
+      includeBleed: false,
+      showIsoStrip: true,
+      showSlotGuide: true,
+      showQrCode: true,
+      logoSrc: DEFAULT_LOGO_STACKED_SVG,
+      isCustomLogo: false,
+      signatureSrc: DEFAULT_SIGNATURE_SVG,
+      signatoryTitle: 'Authorized Signatory',
+      photoSrc: DEFAULT_AVATAR_SVG,
+      photoFrame: 'passport', // 'passport' | 'square'
+      photoZoom: 100,
+      photoX: 0,
+      photoY: 0,
+      fullName: 'Srinivasan R',
+      employeeId: 'JECAS-1042',
+      bloodGroup: 'O+',
+      designation: 'IT Infrastructure Engineer',
+      department: 'IT Department',
+      doj: '15 Mar 2024',
+      validThru: 'Dec 2028',
+      email: 'srinivasan@jecas-infra.com',
+      phone: '8778854120',
+      emergencyContact: '+91 98401 77210',
+      address: 'No. 18, Gandhi Salai, Alandur, Chennai, Tamil Nadu - 600016',
+      hqAddress: 'JECAS Infrastructure & Licensing Consultancy Pvt. Ltd., A14, Tiru Vi Ka, SIDCO Industrial Estate, Guindy, Chennai, Tamil Nadu - 600032. | hr@jecas-infra.com',
+    };
+
+    let state = { ...defaultState };
+
+    // Helper: Escape HTML to prevent XSS from text inputs
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Helper: Show non-blocking notification toast
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const banner = document.getElementById('toast-banner');
+      const dot = document.getElementById('toast-dot');
+      const msg = document.getElementById('toast-message');
+      msg.textContent = message;
+      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 4200);
+    }
+
+    // Helper: Calculate exact CR80 dimensions in mm and 300 DPI px
+    function getDimensions() {
+      const isPortrait = state.orientation === 'portrait';
+      const baseMmW = isPortrait ? 53.98 : 85.60;
+      const baseMmH = isPortrait ? 85.60 : 53.98;
+      const bleedMm = state.includeBleed ? 2.0 : 0;
+
+      const totalMmW = +(baseMmW + bleedMm * 2).toFixed(2);
+      const totalMmH = +(baseMmH + bleedMm * 2).toFixed(2);
+
+      // 300 DPI conversion: px = Math.round((mm / 25.4) * 300)
+      const pxW = Math.round((totalMmW / 25.4) * 300);
+      const pxH = Math.round((totalMmH / 25.4) * 300);
+      const bleedPx = Math.round((bleedMm / 25.4) * 300);
+
+      return { isPortrait, totalMmW, totalMmH, pxW, pxH, bleedPx };
+    }
+
+    /**
+     * Generates the HTML markup for either Front or Back of the ID Card
+     * Designed at native 300 DPI resolution (638x1011 or 1011x638 + bleed)
+     * so CSS transform scaling produces pixel-identical results in preview and PDF!
+     */
+    function buildCardMarkup(side, isForPrint = false) {
+      const { isPortrait, pxW, pxH, bleedPx } = getDimensions();
+      const primary = escapeHtml(state.primaryColor);
+      const accent = escapeHtml(state.accentColor);
+      const name = escapeHtml(state.fullName || 'EMPLOYEE NAME');
+      const empId = escapeHtml(state.employeeId || 'JECAS-0000');
+      const role = escapeHtml(state.designation || 'Designation');
+      const dept = escapeHtml(state.department || 'Department');
+      const blood = escapeHtml(state.bloodGroup || 'O+');
+      const doj = escapeHtml(state.doj || '-');
+      const valid = escapeHtml(state.validThru || '-');
+      const email = escapeHtml(state.email || '-');
+      const phone = escapeHtml(state.phone || '-');
+      const emergency = escapeHtml(state.emergencyContact || '-');
+      const address = escapeHtml(state.address || '-');
+      const hqAddress = escapeHtml(state.hqAddress || '-');
+      const sigTitle = escapeHtml(state.signatoryTitle || 'Authorized Signatory');
+
+      const zoomScale = (state.photoZoom / 100).toFixed(2);
+      const translateX = state.photoX;
+      const translateY = state.photoY;
+      const isSquarePhoto = state.photoFrame === 'square';
+
+      // Multi-color 4-facet signature ribbon inspired by the JECAS logo (#001B6B, #E1251B, #F58220, #008C45)
+      const fourColorRibbon = `
+        <div style="display: flex; width: 100%; height: 10px;">
+          <div style="flex: 2; background: ${primary};"></div>
+          <div style="flex: 1.2; background: ${accent};"></div>
+          <div style="flex: 1; background: #F58220;"></div>
+          <div style="flex: 1; background: #008C45;"></div>
+        </div>
+      `;
+
+      // Lanyard slot guide (only shown on live preview if toggled, never on print PDF)
+      const slotHtml = (!isForPrint && state.showSlotGuide)
+        ? `<div style="
+            position: absolute;
+            top: ${bleedPx + 18}px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110px;
+            height: 18px;
+            border-radius: 999px;
+            background: rgba(203, 213, 225, 0.75);
+            border: 2px dashed rgba(71, 85, 105, 0.65);
+            z-index: 40;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+          "></div>`
+        : '';
+
+      // Optional trim safe-zone guide when bleed is active on live preview
+      const bleedGuideHtml = (!isForPrint && state.includeBleed)
+        ? `<div style="
+            position: absolute;
+            inset: ${bleedPx}px;
+            border: 1.5px dashed rgba(225, 37, 27, 0.55);
+            pointer-events: none;
+            z-index: 45;
+          "></div>`
+        : '';
+
+      if (side === 'front') {
+        if (isPortrait) {
+          // ============================================================
+          // PORTRAIT FRONT (638 x 1011 px @ 300 DPI)
+          // Crisp white upper header showcasing the full-color JECAS vector lockup
+          // ============================================================
+          const portraitLogo = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_STACKED_SVG;
+          const photoW = isSquarePhoto ? 242 : 226;
+          const photoH = isSquarePhoto ? 242 : 272;
+
+          return `
+            <div class="security-pattern" style="
+              width: ${pxW}px;
+              height: ${pxH}px;
+              background-color: #ffffff;
+              position: relative;
+              overflow: hidden;
+              font-family: 'Inter', sans-serif;
+              display: flex;
+              flex-direction: column;
+              box-sizing: border-box;
+            ">
+              ${slotHtml}
+              ${bleedGuideHtml}
+
+              <!-- Top Deep Navy Accent Cap -->
+              <div style="height: ${bleedPx + 16}px; background: ${primary}; width: 100%;"></div>
+
+              <!-- Crisp White Brand Header with Built-in JECAS Stacked Logo -->
+              <div style="
+                background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+                padding: 26px ${bleedPx + 36}px 18px ${bleedPx + 36}px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+              ">
+                <img src="${portraitLogo}" alt="JECAS Logo" style="
+                  height: 138px;
+                  max-width: 420px;
+                  object-fit: contain;
+                " />
+              </div>
+
+              <!-- Signature 4-Facet JECAS Color Ribbon -->
+              ${fourColorRibbon}
+
+              <!-- Employee Portrait Photo Frame -->
+              <div style="
+                margin-top: 24px;
+                display: flex;
+                justify-content: center;
+                position: relative;
+                z-index: 10;
+              ">
+                <div style="
+                  width: ${photoW}px;
+                  height: ${photoH}px;
+                  border-radius: 22px;
+                  background: #f1f5f9;
+                  border: 5px solid ${primary};
+                  box-shadow: 0 12px 26px rgba(0, 27, 107, 0.14);
+                  overflow: hidden;
+                  position: relative;
+                ">
+                  <img src="${state.photoSrc}" alt="${name}" style="
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    image-rendering: auto;
+                    transform: scale(${zoomScale}) translate(${translateX}%, ${translateY}%);
+                    transform-origin: center center;
+                  " />
+                </div>
+              </div>
+
+              <!-- Employee Name & Role -->
+              <div style="
+                text-align: center;
+                padding: 20px ${bleedPx + 36}px 10px ${bleedPx + 36}px;
+              ">
+                <div style="
+                  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+                  font-size: 38px;
+                  font-weight: 800;
+                  color: ${primary};
+                  line-height: 1.14;
+                  letter-spacing: -0.02em;
+                  word-break: break-word;
+                ">${name}</div>
+
+                <div style="
+                  margin-top: 9px;
+                  display: inline-block;
+                  padding: 6px 22px;
+                  border-radius: 999px;
+                  background: ${accent}14;
+                  color: ${accent};
+                  font-size: 20px;
+                  font-weight: 700;
+                  letter-spacing: 0.01em;
+                ">${role}</div>
+
+                <div style="
+                  margin-top: 7px;
+                  font-size: 19px;
+                  font-weight: 600;
+                  color: #334155;
+                ">${dept}</div>
+              </div>
+
+              <!-- Structured Metadata Grid -->
+              <div style="
+                margin: 8px ${bleedPx + 40}px 0 ${bleedPx + 40}px;
+                padding: 18px 22px;
+                border-radius: 18px;
+                background: #f8fafc;
+                border: 2px solid #e2e8f0;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px 18px;
+              ">
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Employee ID</div>
+                  <div style="font-size: 21px; font-weight: 800; color: ${primary}; margin-top: 2px;">${empId}</div>
+                </div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Blood Group</div>
+                  <div style="font-size: 21px; font-weight: 800; color: ${accent}; margin-top: 2px;">${blood}</div>
+                </div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Joined</div>
+                  <div style="font-size: 18px; font-weight: 700; color: #1e293b; margin-top: 2px;">${doj}</div>
+                </div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Valid Until</div>
+                  <div style="font-size: 18px; font-weight: 700; color: #1e293b; margin-top: 2px;">${valid}</div>
+                </div>
+              </div>
+
+              <!-- Bottom Signatory & Corporate Legal Name -->
+              <div style="
+                margin-top: auto;
+                padding: 10px ${bleedPx + 40}px 14px ${bleedPx + 40}px;
+                display: flex;
+                align-items: flex-end;
+                justify-content: space-between;
+                gap: 12px;
+              ">
+                <div style="max-width: 310px;">
+                  <div style="
+                    font-size: 13px;
+                    font-weight: 800;
+                    color: ${primary};
+                    line-height: 1.3;
+                  ">JECAS Infrastructure &amp; Licensing Consultancy Pvt. Ltd.</div>
+                </div>
+
+                <div style="text-align: center; flex-shrink: 0;">
+                  <img src="${state.signatureSrc}" alt="Signature" style="
+                    height: 46px;
+                    max-width: 165px;
+                    object-fit: contain;
+                    margin: 0 auto 2px auto;
+                    display: block;
+                  " />
+                  <div style="
+                    border-top: 2px solid #cbd5e1;
+                    padding-top: 3px;
+                    font-size: 13px;
+                    font-weight: 700;
+                    color: #334155;
+                  ">${sigTitle}</div>
+                </div>
+              </div>
+
+              <!-- Bottom Primary Bar -->
+              <div style="
+                height: ${bleedPx + 16}px;
+                background: ${primary};
+                width: 100%;
+              "></div>
+            </div>
+          `;
+        } else {
+          // ============================================================
+          // LANDSCAPE FRONT (1011 x 638 px @ 300 DPI)
+          // ============================================================
+          const horizLogo = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_HORIZONTAL_SVG;
+          const photoW = isSquarePhoto ? 255 : 238;
+          const photoH = isSquarePhoto ? 255 : 292;
+
+          return `
+            <div class="security-pattern" style="
+              width: ${pxW}px;
+              height: ${pxH}px;
+              background-color: #ffffff;
+              position: relative;
+              overflow: hidden;
+              font-family: 'Inter', sans-serif;
+              display: flex;
+              flex-direction: column;
+              box-sizing: border-box;
+            ">
+              ${slotHtml}
+              ${bleedGuideHtml}
+
+              <!-- Top Deep Navy Bar -->
+              <div style="height: ${bleedPx + 14}px; background: ${primary}; width: 100%;"></div>
+
+              <!-- Clean White Corporate Header -->
+              <div style="
+                background: #ffffff;
+                padding: 18px ${bleedPx + 44}px 14px ${bleedPx + 44}px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+              ">
+                <img src="${horizLogo}" alt="JECAS Logo" style="
+                  height: 78px;
+                  max-width: 340px;
+                  object-fit: contain;
+                " />
+                <div style="text-align: right;">
+                  <div style="
+                    font-size: 15px;
+                    font-weight: 800;
+                    letter-spacing: 0.12em;
+                    color: ${primary};
+                    text-transform: uppercase;
+                  ">Employee Identity Card</div>
+                  <div style="
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: ${accent};
+                    margin-top: 3px;
+                  ">ID: ${empId}</div>
+                </div>
+              </div>
+
+              <!-- Signature 4-Facet JECAS Color Ribbon -->
+              ${fourColorRibbon}
+
+              <!-- Main Content Row -->
+              <div style="
+                flex: 1;
+                padding: 24px ${bleedPx + 44}px ${bleedPx + 20}px ${bleedPx + 44}px;
+                display: flex;
+                align-items: center;
+                gap: 36px;
+              ">
+                <!-- Left Photo Column -->
+                <div style="
+                  width: ${photoW}px;
+                  height: ${photoH}px;
+                  border-radius: 22px;
+                  background: #f1f5f9;
+                  border: 5px solid ${primary};
+                  box-shadow: 0 10px 24px rgba(0, 27, 107, 0.12);
+                  overflow: hidden;
+                  flex-shrink: 0;
+                ">
+                  <img src="${state.photoSrc}" alt="${name}" style="
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    image-rendering: auto;
+                    transform: scale(${zoomScale}) translate(${translateX}%, ${translateY}%);
+                    transform-origin: center center;
+                  " />
+                </div>
+
+                <!-- Right Details Column -->
+                <div style="
+                  flex: 1;
+                  display: flex;
+                  flex-direction: column;
+                  justify-content: space-between;
+                  height: 100%;
+                ">
+                  <div>
+                    <div style="
+                      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+                      font-size: 40px;
+                      font-weight: 800;
+                      color: ${primary};
+                      line-height: 1.12;
+                      letter-spacing: -0.02em;
+                    ">${name}</div>
+
+                    <div style="
+                      margin-top: 9px;
+                      display: inline-block;
+                      padding: 6px 20px;
+                      border-radius: 999px;
+                      background: ${accent}14;
+                      color: ${accent};
+                      font-size: 20px;
+                      font-weight: 700;
+                    ">${role}</div>
+
+                    <div style="
+                      margin-top: 8px;
+                      font-size: 19px;
+                      font-weight: 600;
+                      color: #334155;
+                    ">${dept}</div>
+                  </div>
+
+                  <!-- Bottom Grid + Signature -->
+                  <div style="
+                    display: flex;
+                    align-items: flex-end;
+                    justify-content: space-between;
+                    gap: 18px;
+                    padding-top: 14px;
+                    border-top: 2px solid #e2e8f0;
+                  ">
+                    <div style="display: grid; grid-template-columns: repeat(3, auto); gap: 22px;">
+                      <div>
+                        <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #64748b;">Blood</div>
+                        <div style="font-size: 21px; font-weight: 800; color: ${accent};">${blood}</div>
+                      </div>
+                      <div>
+                        <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #64748b;">Joined</div>
+                        <div style="font-size: 18px; font-weight: 700; color: #1e293b;">${doj}</div>
+                      </div>
+                      <div>
+                        <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #64748b;">Valid Until</div>
+                        <div style="font-size: 18px; font-weight: 700; color: #1e293b;">${valid}</div>
+                      </div>
+                    </div>
+
+                    <div style="text-align: center;">
+                      <img src="${state.signatureSrc}" alt="Signature" style="
+                        height: 46px;
+                        max-width: 165px;
+                        object-fit: contain;
+                        margin: 0 auto 2px auto;
+                        display: block;
+                      " />
+                      <div style="
+                        border-top: 2px solid #cbd5e1;
+                        padding-top: 3px;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #334155;
+                      ">${sigTitle}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Accent Strip -->
+              <div style="height: ${bleedPx + 14}px; background: ${primary}; width: 100%;"></div>
+            </div>
+          `;
+        }
+      } else {
+        // ============================================================
+        // BACK SIDE (Supports Both Portrait & Landscape Cleanly)
+        // ============================================================
+        const backLogoSrc = state.isCustomLogo ? state.logoSrc : DEFAULT_LOGO_HORIZONTAL_SVG;
+
+        const isoAndTaglineHtml = state.showIsoStrip ? `
+          <div style="
+            margin-top: 10px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: ${primary};
+            color: #ffffff;
+            text-align: center;
+          ">
+            <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em;">
+              Secure IT &nbsp;|&nbsp; Smart Solutions &nbsp;|&nbsp; Stronger Tomorrow
+            </div>
+            <div style="font-size: 12px; font-weight: 600; color: #cbd5e1; margin-top: 2px;">
+              ISO 9001 &bull; ISO 14001 &bull; ISO 45001 Certified (T&Uuml;V NORD)
+            </div>
+          </div>
+        ` : '';
+
+        if (isPortrait) {
+          return `
+            <div class="security-pattern" style="
+              width: ${pxW}px;
+              height: ${pxH}px;
+              background-color: #ffffff;
+              position: relative;
+              overflow: hidden;
+              font-family: 'Inter', sans-serif;
+              display: flex;
+              flex-direction: column;
+              box-sizing: border-box;
+            ">
+              ${slotHtml}
+              ${bleedGuideHtml}
+
+              <!-- Top Navy Strip + 4-Color Ribbon -->
+              <div style="height: ${bleedPx + 14}px; background: ${primary};"></div>
+              ${fourColorRibbon}
+
+              <div style="
+                flex: 1;
+                padding: 28px ${bleedPx + 40}px ${bleedPx + 20}px ${bleedPx + 40}px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+              ">
+                <!-- Header Logo -->
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px;">
+                  <img src="${backLogoSrc}" alt="JECAS Logo" style="height: 64px; max-width: 275px; object-fit: contain;" />
+                  <span style="
+                    padding: 6px 14px;
+                    border-radius: 10px;
+                    background: ${primary}12;
+                    font-size: 15px;
+                    font-weight: 800;
+                    color: ${primary};
+                  ">${empId}</span>
+                </div>
+
+                <!-- Contact & Emergency Details -->
+                <div style="margin-top: 14px;">
+                  <div style="
+                    padding: 14px 18px;
+                    border-radius: 16px;
+                    background: #fef2f2;
+                    border: 2px solid #fecaca;
+                  ">
+                    <div style="font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: ${accent};">Emergency Contact</div>
+                    <div style="font-size: 23px; font-weight: 800; color: #7f1d1d; margin-top: 2px;">${emergency}</div>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 12px; margin-top: 14px;">
+                    <div>
+                      <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b;">Official Email</div>
+                      <div style="font-size: 15px; font-weight: 700; color: ${primary}; margin-top: 2px; word-break: break-all;">${email}</div>
+                    </div>
+                    <div>
+                      <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b;">Phone</div>
+                      <div style="font-size: 16px; font-weight: 700; color: #1e293b; margin-top: 2px;">${phone}</div>
+                    </div>
+                  </div>
+
+                  <div style="margin-top: 14px;">
+                    <div style="font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Residential Address</div>
+                    <div style="font-size: 17px; font-weight: 600; color: #1e293b; line-height: 1.4; margin-top: 4px;">${address}</div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Offline Verification QR Code Block (Hidden cleanly when toggle is unchecked) -->
+                ${state.showQrCode ? `
+                  <div style="
+                    margin: 14px auto;
+                    padding: 14px 18px;
+                    border-radius: 18px;
+                    background: #f8fafc;
+                    border: 2px solid #e2e8f0;
+                    display: flex;
+                    align-items: center;
+                    gap: 18px;
+                    width: 100%;
+                    box-sizing: border-box;
+                  ">
+                    <div class="qr-target-box" style="
+                      width: 136px;
+                      height: 136px;
+                      background: #ffffff;
+                      padding: 6px;
+                      border-radius: 12px;
+                      border: 1px solid #cbd5e1;
+                      flex-shrink: 0;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                    "></div>
+                    <div>
+                      <div style="font-size: 15px; font-weight: 800; color: ${primary}; text-transform: uppercase; letter-spacing: 0.04em;">Staff Verification</div>
+                      <div style="font-size: 14px; font-weight: 500; color: #475569; line-height: 1.38; margin-top: 4px;">
+                        Scan QR to verify <strong>${name}</strong> (${empId}) credentials offline.
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <div style="
+                    margin: 16px 0;
+                    padding: 14px 18px;
+                    border-radius: 16px;
+                    background: #f8fafc;
+                    border: 2px solid #e2e8f0;
+                  ">
+                    <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: ${primary};">Cardholder &amp; Usage Guidelines</div>
+                    <ul style="font-size: 13.5px; font-weight: 500; color: #475569; line-height: 1.45; margin-top: 6px; padding-left: 18px; list-style-type: disc;">
+                      <li>Must be worn visibly at all times on JECAS premises and client sites.</li>
+                      <li>Non-transferable; report loss immediately to JECAS HR Department.</li>
+                    </ul>
+                  </div>
+                `}
+
+                <!-- Terms & JECAS Guindy HQ Return Info -->
+                <div style="
+                  border-top: 2px solid #e2e8f0;
+                  padding-top: 12px;
+                ">
+                  <p style="font-size: 13.5px; color: #475569; line-height: 1.38;">
+                    This card is the property of <strong>JECAS Infrastructure &amp; Licensing Consultancy Pvt. Ltd.</strong> If found, please return to:
+                  </p>
+                  <div style="
+                    margin-top: 8px;
+                    padding: 10px 14px;
+                    border-radius: 12px;
+                    background: ${primary}0d;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    color: #1e293b;
+                    line-height: 1.38;
+                  ">
+                    ${hqAddress}
+                  </div>
+                  ${isoAndTaglineHtml}
+                </div>
+              </div>
+
+              <!-- Bottom Strip -->
+              <div style="height: ${bleedPx + 14}px; background: ${primary};"></div>
+            </div>
+          `;
+        } else {
+          // ============================================================
+          // LANDSCAPE BACK (1011 x 638 px @ 300 DPI)
+          // ============================================================
+          return `
+            <div class="security-pattern" style="
+              width: ${pxW}px;
+              height: ${pxH}px;
+              background-color: #ffffff;
+              position: relative;
+              overflow: hidden;
+              font-family: 'Inter', sans-serif;
+              display: flex;
+              flex-direction: column;
+              box-sizing: border-box;
+            ">
+              ${slotHtml}
+              ${bleedGuideHtml}
+
+              <!-- Top Strip + 4-Color Ribbon -->
+              <div style="height: ${bleedPx + 12}px; background: ${primary};"></div>
+              ${fourColorRibbon}
+
+              <div style="
+                flex: 1;
+                padding: 22px ${bleedPx + 44}px ${bleedPx + 18}px ${bleedPx + 44}px;
+                display: flex;
+                gap: 34px;
+              ">
+                <!-- Left Column: Details & HQ Return -->
+                <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">
+                    <img src="${backLogoSrc}" alt="JECAS Logo" style="height: 58px; max-width: 250px; object-fit: contain;" />
+                    <div style="text-align: right;">
+                      <span style="
+                        padding: 5px 12px;
+                        border-radius: 8px;
+                        background: ${primary}12;
+                        font-size: 15px;
+                        font-weight: 800;
+                        color: ${primary};
+                      ">${empId}</span>
+                      <div style="font-size: 13px; font-weight: 600; color: #475569; margin-top: 4px;">${email} &bull; ${phone}</div>
+                    </div>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 0.9fr 1.4fr; gap: 18px; margin-top: 10px;">
+                    <div style="
+                      padding: 12px 16px;
+                      border-radius: 14px;
+                      background: #fef2f2;
+                      border: 2px solid #fecaca;
+                    ">
+                      <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: ${accent};">Emergency Contact</div>
+                      <div style="font-size: 20px; font-weight: 800; color: #7f1d1d; margin-top: 3px;">${emergency}</div>
+                    </div>
+
+                    <div>
+                      <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #64748b;">Residential Address</div>
+                      <div style="font-size: 16px; font-weight: 600; color: #1e293b; line-height: 1.38; margin-top: 3px;">${address}</div>
+                    </div>
+                  </div>
+
+                  <div style="border-top: 2px solid #e2e8f0; padding-top: 10px;">
+                    <div style="
+                      padding: 9px 14px;
+                      border-radius: 10px;
+                      background: ${primary}0d;
+                      font-size: 13.5px;
+                      font-weight: 700;
+                      color: #1e293b;
+                      line-height: 1.35;
+                    ">
+                      If found, return to: ${hqAddress}
+                    </div>
+                    ${isoAndTaglineHtml}
+                  </div>
+                </div>
+
+                <!-- Right Column: Offline QR Verification Block (Hidden when toggle is unchecked) -->
+                ${state.showQrCode ? `
+                  <div style="
+                    width: 245px;
+                    border-radius: 20px;
+                    background: #f8fafc;
+                    border: 2px solid #e2e8f0;
+                    padding: 18px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    flex-shrink: 0;
+                  ">
+                    <div class="qr-target-box" style="
+                      width: 168px;
+                      height: 168px;
+                      background: #ffffff;
+                      padding: 8px;
+                      border-radius: 12px;
+                      border: 1px solid #cbd5e1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                    "></div>
+                    <div style="font-size: 15px; font-weight: 800; color: ${primary}; text-transform: uppercase; margin-top: 12px;">Staff Verification</div>
+                    <div style="font-size: 13px; font-weight: 500; color: #64748b; margin-top: 3px;">Scan QR for offline employee credentials</div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Bottom Strip -->
+              <div style="height: ${bleedPx + 12}px; background: ${primary};"></div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // Populates Offline Verification QR code inside any `.qr-target-box` inside a given root element
+    function renderQrCodesInElement(rootEl, sizePx) {
+      if (!state.showQrCode) return;
+      const qrContainers = rootEl.querySelectorAll('.qr-target-box');
+      const payload = [
+        `JECAS EMPLOYEE VERIFICATION`,
+        `Organization: JECAS Infrastructure & Licensing Consultancy Pvt. Ltd.`,
+        `Name: ${state.fullName}`,
+        `ID: ${state.employeeId}`,
+        `Designation: ${state.designation}`,
+        `Department: ${state.department}`,
+        `Blood Group: ${state.bloodGroup}`,
+        `Emergency: ${state.emergencyContact}`,
+        `Status: Active / Verified JECAS Staff`
+      ].join('\n');
+
+      qrContainers.forEach((box) => {
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, {
+            text: payload,
+            width: sizePx,
+            height: sizePx,
+            colorDark: state.primaryColor,
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+        }
+      });
+    }
+
+    // Renders the scaled live preview cards in the right-hand workspace
+    function updateLivePreview() {
+      const { isPortrait, totalMmW, totalMmH, pxW, pxH } = getDimensions();
+
+      // Update specification badges
+      document.getElementById('spec-badge-mm').innerHTML = `CR80${state.includeBleed ? '+Bleed' : ''}: ${totalMmW.toFixed(2)} &times; ${totalMmH.toFixed(2)} mm`;
+      document.getElementById('spec-badge-px').innerHTML = `300 DPI: ${pxW} &times; ${pxH} px`;
+      document.getElementById('footer-px-note').innerHTML = `${pxW} &times; ${pxH} px`;
+
+      // Determine responsive visual preview scale so cards fit cleanly on screen
+      const viewportWidth = window.innerWidth;
+      let targetDisplayWidth;
+      if (isPortrait) {
+        targetDisplayWidth = viewportWidth < 640 ? Math.min(viewportWidth - 72, 310) : 315;
+      } else {
+        targetDisplayWidth = viewportWidth < 640 ? Math.min(viewportWidth - 64, 340) : 440;
+      }
+      const previewScale = targetDisplayWidth / pxW;
+      const targetDisplayHeight = Math.round(pxH * previewScale);
+
+      // Layout wrapper direction: side-by-side on desktop for portrait, stacked for landscape
+      const wrapper = document.getElementById('preview-cards-wrapper');
+      if (isPortrait) {
+        wrapper.className = 'relative z-10 flex flex-col xl:flex-row items-center justify-center gap-8 sm:gap-10 w-full';
+      } else {
+        wrapper.className = 'relative z-10 flex flex-col items-center justify-center gap-7 w-full';
+      }
+
+      // Mount Front Card
+      const frontMount = document.getElementById('preview-front-mount');
+      frontMount.style.width = `${targetDisplayWidth}px`;
+      frontMount.style.height = `${targetDisplayHeight}px`;
+      frontMount.innerHTML = `
+        <div style="width: ${pxW}px; height: ${pxH}px; transform: scale(${previewScale}); transform-origin: top left;">
+          ${buildCardMarkup('front', false)}
+        </div>
+      `;
+
+      // Mount Back Card
+      const backMount = document.getElementById('preview-back-mount');
+      backMount.style.width = `${targetDisplayWidth}px`;
+      backMount.style.height = `${targetDisplayHeight}px`;
+      backMount.innerHTML = `
+        <div style="width: ${pxW}px; height: ${pxH}px; transform: scale(${previewScale}); transform-origin: top left;">
+          ${buildCardMarkup('back', false)}
+        </div>
+      `;
+
+      // Render QR codes inside back preview
+      renderQrCodesInElement(backMount, isPortrait ? 120 : 148);
+    }
+
+    /**
+     * Generates a True 300 DPI 2-Page Print-Ready PDF (Front & Back)
+     */
+    async function generate300DpiPdf() {
+      const btn = document.getElementById('btn-download-pdf');
+      const icon = document.getElementById('pdf-icon');
+      const spinner = document.getElementById('pdf-spinner');
+      const btnText = document.getElementById('pdf-btn-text');
+      const staging = document.getElementById('print-staging-area');
+
+      try {
+        // Set loading state
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-wait');
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        btnText.textContent = 'Rendering 300 DPI...';
+
+        // Ensure web fonts are loaded before rasterizing
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        const { isPortrait, totalMmW, totalMmH, pxW, pxH } = getDimensions();
+
+        // Populate exact unscaled 300 DPI DOM nodes in offscreen staging container
+        staging.innerHTML = `
+          <div id="print-front-node" style="width:${pxW}px; height:${pxH}px;">
+            ${buildCardMarkup('front', true)}
+          </div>
+          <div id="print-back-node" style="width:${pxW}px; height:${pxH}px;">
+            ${buildCardMarkup('back', true)}
+          </div>
+        `;
+
+        const frontNode = document.getElementById('print-front-node');
+        const backNode = document.getElementById('print-back-node');
+
+        // Render high-res QR code on print back node
+        renderQrCodesInElement(backNode, isPortrait ? 120 : 148);
+
+        // Allow micro-task tick for QR canvas/img paint
+        await new Promise((r) => setTimeout(r, 120));
+
+        // Capture Front & Back at native 1:1 scale on the 300 DPI pixel canvas
+        const captureOptions = {
+          scale: 1,
+          width: pxW,
+          height: pxH,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+        };
+
+        const frontCanvas = await html2canvas(frontNode, captureOptions);
+        const backCanvas = await html2canvas(backNode, captureOptions);
+
+        const frontImgData = frontCanvas.toDataURL('image/png', 1.0);
+        const backImgData = backCanvas.toDataURL('image/png', 1.0);
+
+        // Initialize jsPDF with exact CR80 millimeter dimensions
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('jsPDF library unavailable');
+        }
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: isPortrait ? 'portrait' : 'landscape',
+          unit: 'mm',
+          format: [totalMmW, totalMmH],
+          compress: true,
+        });
+
+        // Page 1: Front Side
+        pdf.addImage(frontImgData, 'PNG', 0, 0, totalMmW, totalMmH, undefined, 'FAST');
+
+        // Page 2: Back Side
+        pdf.addPage([totalMmW, totalMmH], isPortrait ? 'portrait' : 'landscape');
+        pdf.addImage(backImgData, 'PNG', 0, 0, totalMmW, totalMmH, undefined, 'FAST');
+
+        // Clean filename
+        const safeId = (state.employeeId || 'Employee').replace(/[^a-zA-Z0-9_-]/g, '_');
+        pdf.save(`JECAS_ID_${safeId}_300DPI.pdf`);
+
+        showToast(`Downloaded JECAS_ID_${safeId}_300DPI.pdf (${pxW}×${pxH} px @ 300 DPI)`);
+      } catch (err) {
+        console.error('PDF Generation Error:', err);
+        showToast('PDF library offline or blocked — opening browser print dialog as fallback.', true);
+        window.print();
+      } finally {
+        // Cleanup staging area and restore button
+        staging.innerHTML = '';
+        btn.disabled = false;
+        btn.classList.remove('opacity-80', 'cursor-wait');
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        btnText.textContent = 'Download 300 DPI PDF';
+      }
+    }
+
+    // Read uploaded file into Data URL
+    function handleImageFile(file, onSuccess) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        onSuccess(e.target.result);
+        updateLivePreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleImageUpload(fileInput, onSuccess) {
+      const file = fileInput.files && fileInput.files[0];
+      handleImageFile(file, onSuccess);
+    }
+
+    // Bind all UI controls to state
+    function bindEventListeners() {
+      // Orientation Buttons
+      const btnPortrait = document.getElementById('orient-portrait');
+      const btnLandscape = document.getElementById('orient-landscape');
+
+      function setOrientationUI(orient) {
+        state.orientation = orient;
+        if (orient === 'portrait') {
+          btnPortrait.className = 'orient-btn active flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-[#001B6B] bg-blue-50/70 text-[#001B6B] text-xs font-semibold transition';
+          btnLandscape.className = 'orient-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition';
+        } else {
+          btnLandscape.className = 'orient-btn active flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-[#001B6B] bg-blue-50/70 text-[#001B6B] text-xs font-semibold transition';
+          btnPortrait.className = 'orient-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition';
+        }
+        updateLivePreview();
+      }
+
+      btnPortrait.addEventListener('click', () => setOrientationUI('portrait'));
+      btnLandscape.addEventListener('click', () => setOrientationUI('landscape'));
+
+      // Photo Frame Shape Toggle (Passport vs Square)
+      const btnFramePassport = document.getElementById('frame-passport');
+      const btnFrameSquare = document.getElementById('frame-square');
+
+      function setPhotoFrameUI(frameType) {
+        state.photoFrame = frameType;
+        if (frameType === 'passport') {
+          btnFramePassport.className = 'px-2 py-1 rounded-md bg-[#001B6B] text-white transition';
+          btnFrameSquare.className = 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+        } else {
+          btnFrameSquare.className = 'px-2 py-1 rounded-md bg-[#001B6B] text-white transition';
+          btnFramePassport.className = 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+        }
+        updateLivePreview();
+      }
+
+      btnFramePassport.addEventListener('click', () => setPhotoFrameUI('passport'));
+      btnFrameSquare.addEventListener('click', () => setPhotoFrameUI('square'));
+
+      // Color Pickers
+      document.getElementById('input-primary-color').addEventListener('input', (e) => {
+        state.primaryColor = e.target.value;
+        document.getElementById('primary-hex-label').textContent = e.target.value.toUpperCase();
+        updateLivePreview();
+      });
+
+      document.getElementById('input-accent-color').addEventListener('input', (e) => {
+        state.accentColor = e.target.value;
+        document.getElementById('accent-hex-label').textContent = e.target.value.toUpperCase();
+        updateLivePreview();
+      });
+
+      // Checkboxes
+      document.getElementById('toggle-bleed').addEventListener('change', (e) => {
+        state.includeBleed = e.target.checked;
+        updateLivePreview();
+      });
+
+      document.getElementById('toggle-iso').addEventListener('change', (e) => {
+        state.showIsoStrip = e.target.checked;
+        updateLivePreview();
+      });
+
+      document.getElementById('toggle-slot').addEventListener('change', (e) => {
+        state.showSlotGuide = e.target.checked;
+        updateLivePreview();
+      });
+
+      document.getElementById('toggle-qr').addEventListener('change', (e) => {
+        state.showQrCode = e.target.checked;
+        const qrInfo = document.getElementById('qr-preview-info');
+        if (qrInfo) {
+          qrInfo.classList.toggle('hidden', !state.showQrCode);
+        }
+        updateLivePreview();
+        showToast(state.showQrCode ? 'Offline Verification QR Code enabled on card back.' : 'Offline Verification QR Code hidden from card back.');
+      });
+
+      // File Uploads
+      const uploadLogo = document.getElementById('upload-logo');
+      if (uploadLogo) {
+        uploadLogo.addEventListener('change', (e) => {
+          handleImageUpload(e.target, (dataUrl) => {
+            state.logoSrc = dataUrl;
+            state.isCustomLogo = true;
+            showToast('Custom JECAS logo override applied.');
+          });
+        });
+      }
+
+      const btnResetLogo = document.getElementById('btn-reset-logo');
+      if (btnResetLogo) {
+        btnResetLogo.addEventListener('click', () => {
+          state.logoSrc = DEFAULT_LOGO_STACKED_SVG;
+          state.isCustomLogo = false;
+          const uLogo = document.getElementById('upload-logo');
+          if (uLogo) uLogo.value = '';
+          updateLivePreview();
+          showToast('Restored built-in JECAS vector logo.');
+        });
+      }
+
+      const uploadSignature = document.getElementById('upload-signature');
+      if (uploadSignature) {
+        uploadSignature.addEventListener('change', (e) => {
+          handleImageUpload(e.target, (dataUrl) => {
+            state.signatureSrc = dataUrl;
+            showToast('Authorized signatory image updated.');
+          });
+        });
+      }
+
+      const btnResetSig = document.getElementById('btn-reset-sig');
+      if (btnResetSig) {
+        btnResetSig.addEventListener('click', () => {
+          state.signatureSrc = DEFAULT_SIGNATURE_SVG;
+          const uSig = document.getElementById('upload-signature');
+          if (uSig) uSig.value = '';
+          updateLivePreview();
+        });
+      }
+
+      function applyUploadedPhoto(dataUrl) {
+        state.photoSrc = dataUrl;
+        state.photoZoom = 100;
+        state.photoX = 0;
+        state.photoY = 0;
+        const pZoom = document.getElementById('photo-zoom');
+        if (pZoom) { pZoom.value = 100; document.getElementById('photo-zoom-val').textContent = '100%'; }
+        const pX = document.getElementById('photo-x');
+        if (pX) { pX.value = 0; document.getElementById('photo-x-val').textContent = '0%'; }
+        const pY = document.getElementById('photo-y');
+        if (pY) { pY.value = 0; document.getElementById('photo-y-val').textContent = '0%'; }
+        showToast('Employee photo uploaded. Adjust Zoom, Pan X, or Pan Y if needed.');
+      }
+
+      const uploadPhoto = document.getElementById('upload-photo');
+      if (uploadPhoto) {
+        uploadPhoto.addEventListener('change', (e) => {
+          handleImageUpload(e.target, applyUploadedPhoto);
+        });
+      }
+
+      // Drag-and-drop photo upload support
+      const dropzone = document.getElementById('photo-dropzone');
+      if (dropzone) {
+        ['dragenter', 'dragover'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-[#001B6B]', 'bg-blue-50/50');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-[#001B6B]', 'bg-blue-50/50');
+          });
+        });
+        dropzone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          handleImageFile(file, applyUploadedPhoto);
+        });
+      }
+
+      // Photo Framing Sliders (Zoom, Pan X, Pan Y)
+      const photoZoom = document.getElementById('photo-zoom');
+      if (photoZoom) {
+        photoZoom.addEventListener('input', (e) => {
+          state.photoZoom = Number(e.target.value);
+          const valEl = document.getElementById('photo-zoom-val');
+          if (valEl) valEl.textContent = `${state.photoZoom}%`;
+          updateLivePreview();
+        });
+      }
+
+      const photoX = document.getElementById('photo-x');
+      if (photoX) {
+        photoX.addEventListener('input', (e) => {
+          state.photoX = Number(e.target.value);
+          const valEl = document.getElementById('photo-x-val');
+          if (valEl) valEl.textContent = `${state.photoX}%`;
+          updateLivePreview();
+        });
+      }
+
+      const photoY = document.getElementById('photo-y');
+      if (photoY) {
+        photoY.addEventListener('input', (e) => {
+          state.photoY = Number(e.target.value);
+          const valEl = document.getElementById('photo-y-val');
+          if (valEl) valEl.textContent = `${state.photoY}%`;
+          updateLivePreview();
+        });
+      }
+
+      // Text Inputs Mapping
+      const textBindings = [
+        ['input-sig-title', 'signatoryTitle'],
+        ['input-name', 'fullName'],
+        ['input-emp-id', 'employeeId'],
+        ['input-blood', 'bloodGroup'],
+        ['input-role', 'designation'],
+        ['input-dept', 'department'],
+        ['input-doj', 'doj'],
+        ['input-valid', 'validThru'],
+        ['input-email', 'email'],
+        ['input-phone', 'phone'],
+        ['input-emergency', 'emergencyContact'],
+        ['input-address', 'address'],
+        ['input-hq-address', 'hqAddress'],
+      ];
+
+      textBindings.forEach(([elId, stateKey]) => {
+        const el = document.getElementById(elId);
+        if (el) {
+          el.addEventListener('input', (e) => {
+            state[stateKey] = e.target.value;
+            updateLivePreview();
+          });
+        }
+      });
+
+      // Reset All Sample Data
+      const btnReset = document.getElementById('btn-reset');
+      if (btnReset) {
+        btnReset.addEventListener('click', () => {
+          state = { ...defaultState };
+          const pCol = document.getElementById('input-primary-color');
+          if (pCol) { pCol.value = state.primaryColor; document.getElementById('primary-hex-label').textContent = state.primaryColor.toUpperCase(); }
+          const aCol = document.getElementById('input-accent-color');
+          if (aCol) { aCol.value = state.accentColor; document.getElementById('accent-hex-label').textContent = state.accentColor.toUpperCase(); }
+          const tBleed = document.getElementById('toggle-bleed');
+          if (tBleed) tBleed.checked = state.includeBleed;
+          const tIso = document.getElementById('toggle-iso');
+          if (tIso) tIso.checked = state.showIsoStrip;
+          const tSlot = document.getElementById('toggle-slot');
+          if (tSlot) tSlot.checked = state.showSlotGuide;
+          const tQr = document.getElementById('toggle-qr');
+          if (tQr) tQr.checked = state.showQrCode;
+          const qrInfo = document.getElementById('qr-preview-info');
+          if (qrInfo) {
+            qrInfo.classList.remove('hidden');
+          }
+          if (photoZoom) { photoZoom.value = 100; document.getElementById('photo-zoom-val').textContent = '100%'; }
+          if (photoX) { photoX.value = 0; document.getElementById('photo-x-val').textContent = '0%'; }
+          if (photoY) { photoY.value = 0; document.getElementById('photo-y-val').textContent = '0%'; }
+
+          textBindings.forEach(([elId, stateKey]) => {
+            const el = document.getElementById(elId);
+            if (el) el.value = state[stateKey];
+          });
+
+          setPhotoFrameUI('passport');
+          setOrientationUI('portrait');
+          showToast('JECAS corporate sample data restored.');
+        });
+      }
+
+      // Download 300 DPI Print PDF
+      const btnDownloadPdf = document.getElementById('btn-download-pdf');
+      if (btnDownloadPdf) {
+        btnDownloadPdf.addEventListener('click', generate300DpiPdf);
+      }
+
+      // Share Guide Modal Bindings
+      const shareModal = document.getElementById('share-modal');
+      const btnShareGuide = document.getElementById('btn-share-guide');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+      const btnGotIt = document.getElementById('btn-got-it');
+
+      if (btnShareGuide && shareModal) {
+        btnShareGuide.addEventListener('click', () => shareModal.classList.remove('hidden'));
+      }
+      if (btnCloseModal && shareModal) {
+        btnCloseModal.addEventListener('click', () => shareModal.classList.add('hidden'));
+      }
+      if (btnGotIt && shareModal) {
+        btnGotIt.addEventListener('click', () => shareModal.classList.add('hidden'));
+      }
+      if (shareModal) {
+        shareModal.addEventListener('click', (e) => {
+          if (e.target === shareModal) shareModal.classList.add('hidden');
+        });
+      }
+
+      // Re-scale preview cleanly on window resize
+      window.addEventListener('resize', updateLivePreview);
+    }
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEventListeners();
+      updateLivePreview();
+    });
+  </script>
+</body>
+</html>
